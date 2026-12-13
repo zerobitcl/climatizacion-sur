@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="es-CL">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cotizador interno · Tecnicool</title>
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <meta name="theme-color" content="#0b1a2e">
+  <link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="cotizador.css?v=20261213e">
+</head>
+<body class="is-locked">
+  <noscript class="noscript">El cotizador necesita JavaScript en este navegador.</noscript>
+
+  <section class="gate" id="gate" aria-labelledby="gateTitle">
+    <form class="gate__card" id="gateForm" autocomplete="off">
+      <img class="gate__mark" src="../assets/logo-climatizacion-sur.webp" alt="" width="56" height="56">
+      <p class="gate__kicker">Tecnicool · uso interno</p>
+      <h1 id="gateTitle">Cotizador</h1>
+      <p class="gate__lead">Ingresa la clave para abrir las cotizaciones de este equipo.</p>
+      <label class="gate__label" for="clave">Clave
+        <input id="clave" name="clave" type="password" inputmode="numeric" autocomplete="current-password" maxlength="12" required>
+      </label>
+      <p class="gate__error" id="gateError" role="alert" hidden>Clave incorrecta.</p>
+      <button type="submit">Entrar</button>
+    </form>
+  </section>
+
+  <header class="appbar">
+    <div class="appbar__brand">
+      <img class="appbar__mark" src="../assets/logo-climatizacion-sur.webp" alt="" width="42" height="42">
+      <div>
+        <h1>Cotizador</h1>
+        <p>Tecnicool · uso interno</p>
+      </div>
+    </div>
+    <p class="appbar__sum" id="barTotal">
+      <span id="barTax">Total</span>
+      <strong id="barAmount">$0</strong>
+    </p>
+    <div class="appbar__actions">
+      <button type="button" class="editonly" id="nueva">Nueva</button>
+      <button type="button" class="editonly" id="guardar">Guardar</button>
+      <button type="button" class="editonly" id="guardadas">Guardadas</button>
+      <button type="button" class="editonly" id="copiar">Copiar texto</button>
+      <button type="button" class="editonly" id="wa">WhatsApp</button>
+      <button type="button" id="presentar">Presentar al cliente</button>
+      <button type="button" class="is-primary" id="imprimir">Imprimir o PDF</button>
+      <button type="button" class="editonly" id="bloquear">Bloquear</button>
+    </div>
+  </header>
+  <p class="status" id="status" role="status"></p>
+
+  <div class="workspace">
+    <form class="editor" id="editor" autocomplete="off">
+      <ul class="avisos" id="avisos"></ul>
+
+      <details id="boxEmisor" open>
+        <summary><h2>Tecnicool, quien emite</h2></summary>
+        <p class="hint">Estos datos quedan en este navegador y salen en todas las cotizaciones nuevas. El RUT no está publicado en el sitio: complétalo una vez.</p>
+        <div class="grid-2">
+          <label class="field">Razón social <input id="razon" autocomplete="organization"></label>
+          <label class="field">RUT <input id="erut" inputmode="text" spellcheck="false" placeholder="12.345.678-9"></label>
+          <label class="field span-2">Giro <input id="egiro"></label>
+          <label class="field">Quien firma <input id="responsable" autocomplete="name" placeholder="Nombre del responsable"></label>
+          <label class="field">Teléfono <input id="etel" inputmode="tel" autocomplete="tel"></label>
+          <label class="field">Correo <input id="eemail" inputmode="email" autocomplete="email"></label>
+          <label class="field">Comuna <input id="ecomuna" list="comunas"></label>
+          <label class="field span-2">Dirección <input id="edir"></label>
+        </div>
+      </details>
+
+      <section>
+        <h2>Cliente</h2>
+        <div class="segment" role="radiogroup" aria-label="Tipo de cliente">
+          <label><input type="radio" name="tipo" value="particular" checked> Particular</label>
+          <label><input type="radio" name="tipo" value="empresa"> Empresa</label>
+        </div>
+        <div class="grid-2">
+          <label class="field span-2"><span id="labelNombreText">Nombre</span><input id="cnombre"></label>
+          <label class="field">RUT <input id="crut" inputmode="text" spellcheck="false" placeholder="Opcional"></label>
+          <label class="field">Teléfono <input id="ctel" inputmode="tel" placeholder="9 1234 5678"></label>
+          <label class="field solo-empresa">Giro <input id="cgiro"></label>
+          <label class="field solo-empresa">Persona de contacto <input id="ccontacto"></label>
+          <label class="field span-2">Correo <input id="cemail" inputmode="email"></label>
+          <label class="field span-2">Dirección de la obra <input id="cobra"></label>
+          <label class="field">Comuna de la obra <input id="ccomuna" list="comunas"></label>
+        </div>
+      </section>
+
+      <section>
+        <h2>Documento</h2>
+        <div class="segment" role="radiogroup" aria-label="Tratamiento del IVA">
+          <label><input type="radio" name="impuesto" value="incluido" checked> IVA incluido</label>
+          <label><input type="radio" name="impuesto" value="mas"> Neto + IVA</label>
+        </div>
+        <p class="hint">Particular parte con IVA incluido. Empresa parte con neto más IVA. Si lo cambias a mano, se respeta.</p>
+        <label class="check">
+          <input type="checkbox" id="canal" checked>
+          <span>Mostrar a Climatización Sur como canal</span>
+        </label>
+        <p class="hint">Tecnicool firma, ejecuta y responde por el monto. El sello del portal queda en una franja, para que el cliente reconozca la página.</p>
+        <div class="grid-2">
+          <label class="field">Número <input id="numero" spellcheck="false"></label>
+          <label class="field">Fecha <input id="fecha" type="date"></label>
+          <label class="field">Vigencia (días) <input id="validez" type="number" min="1" max="90" inputmode="numeric"></label>
+          <label class="field span-2">Asunto <input id="asunto"></label>
+        </div>
+      </section>
+
+      <section>
+        <h2>Partidas</h2>
+        <p class="hint">El catálogo trae el alcance escrito. El precio de la visita en zona local es el publicado ($20.000). El resto lo pones tú: no hay tarifa inventada.</p>
+        <div class="catalog">
+          <select id="catalogo" aria-label="Catálogo de partidas"></select>
+          <button type="button" id="addPartida">Agregar</button>
+        </div>
+        <div class="quick" aria-label="Partidas frecuentes">
+          <button type="button" data-quick="visita-local">Visita zona local</button>
+          <button type="button" data-quick="split-12">Split 12.000</button>
+          <button type="button" data-quick="split-18">Split 18.000</button>
+          <button type="button" data-quick="metro">Metro de línea</button>
+          <button type="button" data-quick="mant-split">Mantención</button>
+          <button type="button" data-quick="libre">Partida libre</button>
+        </div>
+        <div class="items" id="items"></div>
+      </section>
+
+      <section>
+        <h2>Ajustes que sí ve el cliente</h2>
+        <div class="grid-2">
+          <label class="field">Descuento
+            <select id="descuentoTipo">
+              <option value="monto">Monto en pesos</option>
+              <option value="porcentaje">Porcentaje</option>
+            </select>
+          </label>
+          <label class="field">Valor del descuento <input id="descuentoValor" inputmode="decimal" placeholder="0"></label>
+          <label class="field span-2">Abono ya pagado <input id="abono" inputmode="decimal" placeholder="Visita u otro pago que se resta"></label>
+        </div>
+        <div class="margen" id="margenBox" hidden></div>
+      </section>
+
+      <section>
+        <h2>Condiciones</h2>
+        <label class="field">Forma de pago
+          <select id="pagoId">
+            <option value="50">Anticipo 50 / saldo al término</option>
+            <option value="100">100% contra puesta en marcha</option>
+            <option value="15">Factura a 15 días</option>
+            <option value="custom">Texto propio</option>
+          </select>
+        </label>
+        <label class="field">Texto de pago <textarea id="pago" rows="2"></textarea></label>
+        <label class="field">Plazo <textarea id="plazo" rows="2"></textarea></label>
+        <label class="field">Alcance y garantía <textarea id="condiciones" rows="8"></textarea></label>
+        <p class="hint">La fecha de vigencia y el IVA se imprimen solos, desde los datos de arriba. Este texto es el alcance.</p>
+        <button type="button" class="text-btn" id="restaurar">Restaurar alcance estándar</button>
+        <label class="field">Nota para el cliente <textarea id="notas" rows="2" placeholder="Sale en el documento. Déjala vacía si no hace falta."></textarea></label>
+        <label class="field">Nota interna <textarea id="interna" rows="2" placeholder="Costo, proveedor, margen. No se imprime."></textarea></label>
+      </section>
+    </form>
+
+    <div class="preview">
+      <div class="preview__viewport" id="scale">
+        <div class="preview__sizer" id="sizer">
+          <article class="sheet" id="sheet" aria-label="Vista previa de la cotización">
+            <div class="sheet__rule" aria-hidden="true"></div>
+            <header class="sheet__mast">
+              <div class="sheet__issuer">
+                <img class="sheet__logo-exec" src="../assets/logo-socio-tecnico.webp" alt="Tecnicool, servicios integrales. Socio técnico." width="196" height="92">
+                <p class="sheet__role">Ejecución y facturación</p>
+                <div id="mastLines"></div>
+              </div>
+              <div class="sheet__id" id="mastId"></div>
+            </header>
+            <div class="sheet__channel" id="channel">
+              <img class="sheet__logo-canal" src="../assets/logo-climatizacion-sur.webp" alt="Sello de Climatización Sur" width="52" height="52">
+              <div>
+                <p class="sheet__kicker">Canal de atención</p>
+                <p class="sheet__channel-name">Climatización Sur</p>
+                <p class="sheet__muted">www.climatizacionsur.cl</p>
+              </div>
+            </div>
+            <div id="sheetBody"></div>
+          </article>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <dialog class="archivo" id="archivo">
+    <header>
+      <h2>Cotizaciones en este equipo</h2>
+      <button type="button" id="cerrarArchivo">Cerrar</button>
+    </header>
+    <div class="archivo__list" id="archivoLista"></div>
+  </dialog>
+
+  <datalist id="comunas">
+    <option value="Puerto Montt">
+    <option value="Puerto Varas">
+    <option value="Llanquihue">
+    <option value="Frutillar">
+    <option value="Ancud">
+    <option value="Castro">
+    <option value="Dalcahue">
+    <option value="Quemchi">
+    <option value="Chonchi">
+    <option value="Calbuco">
+    <option value="Maullín">
+    <option value="Los Muermos">
+    <option value="Fresia">
+    <option value="Puerto Octay">
+    <option value="Osorno">
+    <option value="Alerce">
+    <option value="Pelluco">
+  </datalist>
+
+  <script src="cotizador.js?v=20261213e"></script>
+</body>
+</html>
