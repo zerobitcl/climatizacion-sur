@@ -596,12 +596,12 @@ body:not(.is-locked) .gate { display: none; }
 }
 .sheet__issuer { min-width: 0; }
 .sheet__logo-exec {
-  height: 92px;
-  width: 196px;
-  object-fit: cover;
-  object-position: center 52%;
-  border: 1px solid #e2e8ee;
-  background: #eef2f5;
+  height: 112px;
+  width: auto;
+  max-width: 220px;
+  object-fit: contain;
+  object-position: left center;
+  background: transparent;
 }
 .sheet__role {
   margin: 0.55rem 0 0.1rem;
@@ -902,7 +902,7 @@ body:not(.is-locked) .gate { display: none; }
     align-items: flex-start;
   }
   .sheet__draft { align-self: flex-start; }
-  .sheet__logo-exec { height: 78px; width: 166px; }
+  .sheet__logo-exec { height: 92px; width: auto; }
   .sheet__cols, .sheet__pay, .sheet__signs { grid-template-columns: 1fr; }
   .sheet__totals { width: 100%; }
   .sheet__doclabel { font-size: 1.7rem; }
