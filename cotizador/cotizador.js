@@ -9,6 +9,8 @@
     draft: 'cs-cotizador-draft',
     archivo: 'cs-cotizador-archivo',
     emisor: 'cs-cotizador-emisor',
+    clientes: 'cs-cotizador-clientes',
+    clienteActivo: 'cs-cotizador-cliente-activo',
     seq: 'cs-cotizador-seq',
     acceso: 'cs-cotizador-acceso'
   };
@@ -67,6 +69,7 @@
 
   var state;
   var saveTimer = 0;
+  var clienteActivo = '';
 
   function $(id) { return document.getElementById(id); }
 
@@ -255,7 +258,105 @@
     return JSON.parse(JSON.stringify(state));
   }
 
+  function loadClientes() {
+    var all = loadJSON(KEYS.clientes);
+    return Array.isArray(all) ? all : [];
+  }
+
+  function clienteKey(c) {
+    var rut = String((c && c.rut) || '').replace(/[^0-9kK]/g, '').toUpperCase();
+    if (rut) return 'rut:' + rut;
+    return 'nom:' + ((c && c.tipo) || '') + ':' + String((c && c.nombre) || '').trim().toLowerCase();
+  }
+
+  function renderClientesGuardados() {
+    var wrap = $('clienteGuardadoWrap');
+    var hint = $('clienteGuardadoHint');
+    var sel = $('clienteGuardado');
+    if (!wrap || !sel) return;
+    var all = loadClientes();
+    wrap.hidden = !all.length;
+    hint.hidden = !all.length;
+    sel.innerHTML = '<option value="">Nuevo cliente</option>' + all.map(function (c) {
+      var label = (c.nombre || 'Sin nombre') + (c.rut ? ' · ' + c.rut : '') + (c.tipo === 'empresa' ? ' · empresa' : '');
+      return '<option value="' + esc(c.id) + '">' + esc(label) + '</option>';
+    }).join('');
+    var exists = clienteActivo && all.some(function (c) { return c.id === clienteActivo; });
+    sel.value = exists ? clienteActivo : '';
+  }
+
+  function rememberCliente() {
+    var c = state.cliente;
+    if (!(c.nombre || '').trim()) return;
+    var all = loadClientes();
+    var key = clienteKey(c);
+    var found = all.find(function (x) { return x.id === clienteActivo; })
+      || all.find(function (x) { return clienteKey(x) === key; });
+    var rec = {
+      id: found ? found.id : ('c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)),
+      tipo: c.tipo || 'particular',
+      nombre: c.nombre || '',
+      rut: c.rut || '',
+      giro: c.giro || '',
+      contacto: c.contacto || '',
+      telefono: c.telefono || '',
+      email: c.email || '',
+      direccion: c.direccion || '',
+      comuna: c.comuna || ''
+    };
+    clienteActivo = rec.id;
+    all = all.filter(function (x) { return x.id !== rec.id && clienteKey(x) !== key; });
+    all.unshift(rec);
+    try { localStorage.setItem(KEYS.clientes, JSON.stringify(all.slice(0, 80))); } catch (err) { status('No se pudo guardar el cliente en este navegador.'); }
+    renderClientesGuardados();
+  }
+
+  function aplicarClienteGuardado(id) {
+    if (!id) {
+      clienteActivo = '';
+      state.cliente = {
+        tipo: state.cliente.tipo || 'particular',
+        nombre: '',
+        rut: '',
+        giro: '',
+        contacto: '',
+        telefono: '',
+        email: '',
+        direccion: '',
+        comuna: ''
+      };
+      fillStaticFields();
+      renderSheet();
+      queueSave();
+      $('cnombre').focus();
+      return;
+    }
+    var found = loadClientes().find(function (c) { return c.id === id; });
+    if (!found) return;
+    clienteActivo = found.id;
+    state.cliente = {
+      tipo: found.tipo === 'empresa' ? 'empresa' : 'particular',
+      nombre: found.nombre || '',
+      rut: found.rut || '',
+      giro: found.giro || '',
+      contacto: found.contacto || '',
+      telefono: found.telefono || '',
+      email: found.email || '',
+      direccion: found.direccion || '',
+      comuna: found.comuna || ''
+    };
+    if (!state.impuestoTocado) {
+      state.impuesto = state.cliente.tipo === 'empresa' ? 'mas' : 'incluido';
+    }
+    fillStaticFields();
+    renderSheet();
+    queueSave();
+    status('Cliente cargado. Puedes cambiar sus datos.');
+  }
+
   function saveDraftNow() {
+    rememberCliente();
+    try { localStorage.setItem(KEYS.clienteActivo, clienteActivo || ''); } catch (err) { /* el cliente ya quedó, si se pudo, en la lista */ }
     try { localStorage.setItem(KEYS.draft, JSON.stringify(state)); } catch (err) { status('No se pudo guardar el borrador en este navegador.'); }
   }
 
@@ -383,7 +484,7 @@
 
   function setPresenting(on) {
     document.body.classList.toggle('is-presenting', on);
-    $('presentar').textContent = on ? 'Volver a editar' : 'Presentar al cliente';
+    $('presentar').textContent = on ? 'Volver a editar' : 'Ver como cliente';
     if (on) {
       $('sheet').style.transform = 'none';
       $('sizer').style.width = '';
@@ -553,11 +654,11 @@
     var list = $('avisos');
     if (!msgs.length && listo(state)) {
       list.innerHTML = '<li class="is-ok">Lista para presentar.</li>';
-      $('imprimir').textContent = 'Imprimir o PDF';
+      $('imprimir').textContent = 'Generar PDF';
       return;
     }
     list.innerHTML = msgs.map(function (m) { return '<li>' + esc(m) + '</li>'; }).join('');
-    $('imprimir').textContent = listo(state) ? 'Imprimir o PDF' : 'Imprimir borrador';
+    $('imprimir').textContent = listo(state) ? 'Generar PDF' : 'Generar borrador';
   }
 
   function renderMargen(t) {
@@ -829,6 +930,12 @@
     $('condiciones').value = state.condiciones || '';
     $('notas').value = state.notas || '';
     $('interna').value = state.interna || '';
+    if ((c.nombre || '').trim()) {
+      var match = loadClientes().find(function (x) { return x.id === clienteActivo; })
+        || loadClientes().find(function (x) { return clienteKey(x) === clienteKey(c); });
+      clienteActivo = match ? match.id : clienteActivo;
+    }
+    renderClientesGuardados();
     document.querySelectorAll('input[name="tipo"]').forEach(function (r) { r.checked = r.value === c.tipo; });
     document.querySelectorAll('input[name="impuesto"]').forEach(function (r) { r.checked = r.value === state.impuesto; });
     $('editor').classList.toggle('is-empresa', c.tipo === 'empresa');
@@ -927,6 +1034,27 @@
       var n = parseMoney(this.value);
       this.value = n ? formatInputMoney(n) : '';
     });
+  }
+
+  function mensajeCorto(t) {
+    var nombre = (state.cliente.nombre || '').trim();
+    var saludo = nombre ? 'Hola ' + nombre + ',' : 'Hola,';
+    return saludo + ' te envío la cotización ' + state.numero + ' de ' + (state.emisor.razon || 'Tecnicool') +
+      ' por ' + moneyFmt.format(t.total) + (state.impuesto === 'mas' ? ' (neto + IVA)' : ' (IVA incluido)') +
+      '. El PDF va adjunto. Quedo atento.';
+  }
+
+  function enviarWhatsApp() {
+    var text = mensajeCorto(calc(state));
+    var num = telefonoWa(state.cliente.telefono);
+    if (!num) {
+      copiarTexto(text).then(function () {
+        status('Falta el teléfono del cliente. El mensaje quedó copiado.');
+      });
+      return;
+    }
+    window.open('https://wa.me/' + num + '?text=' + encodeURIComponent(text), '_blank', 'noopener');
+    status('WhatsApp abierto. Adjunta el PDF en el chat.');
   }
 
   function mensajeCliente(t) {
@@ -1033,6 +1161,7 @@
     var numero = vacia ? state.numero : null;
     if (!vacia) upsertArchivo(snapshot());
     state = blankQuote(loadEmisor(), numero);
+    clienteActivo = '';
     fillStaticFields();
     renderItems();
     renderSheet();
@@ -1062,6 +1191,9 @@
         renderSheet();
         queueSave();
       });
+    });
+    $('clienteGuardado').addEventListener('change', function () {
+      aplicarClienteGuardado($('clienteGuardado').value);
     });
     $('canal').addEventListener('change', function () {
       state.mostrarCanal = $('canal').checked;
@@ -1149,29 +1281,24 @@
       var text = mensajeCliente(calc(state));
       copiarTexto(text).then(function () { status('Texto copiado.'); });
     });
-    $('wa').addEventListener('click', function () {
-      var text = mensajeCliente(calc(state));
-      var num = telefonoWa(state.cliente.telefono);
-      if (!num) {
-        copiarTexto(text).then(function () {
-          status('Falta un teléfono válido del cliente. El texto quedó copiado.');
-        });
-        return;
-      }
-      if (text.length > 1500) {
-        copiarTexto(text).then(function () {
-          status('La cotización es larga para el enlace. El texto quedó copiado: pégalo en el chat.');
-          window.open('https://wa.me/' + num, '_blank', 'noopener');
-        });
-        return;
-      }
-      window.open('https://wa.me/' + num + '?text=' + encodeURIComponent(text), '_blank', 'noopener');
+    $('wa').addEventListener('click', enviarWhatsApp);
+    $('waAfter').addEventListener('click', enviarWhatsApp);
+    $('mas').addEventListener('click', function (e) {
+      if (e.target.closest('button')) $('mas').open = false;
+    });
+    document.addEventListener('click', function (e) {
+      if (!$('mas').open) return;
+      if (!e.target.closest('#mas')) $('mas').open = false;
     });
     $('imprimir').addEventListener('click', function () {
       if (tieneContenido(state)) upsertArchivo(snapshot());
       saveDraftNow();
       setPresenting(false);
       requestAnimationFrame(function () { window.print(); });
+    });
+    window.addEventListener('afterprint', function () {
+      $('sendbar').hidden = false;
+      status('PDF generado. Envíalo por WhatsApp y adjúntalo en el chat.');
     });
     $('presentar').addEventListener('click', function () {
       setPresenting(!document.body.classList.contains('is-presenting'));
@@ -1240,7 +1367,8 @@
   function init() {
     var draft = loadJSON(KEYS.draft);
     state = draft ? normalize(draft) : blankQuote(loadEmisor());
-    if (state.emisor.rut) $('boxEmisor').open = false;
+    try { clienteActivo = localStorage.getItem(KEYS.clienteActivo) || ''; } catch (err) { clienteActivo = ''; }
+    $('boxEmisor').open = false;
     bind();
     fillStaticFields();
     renderItems();

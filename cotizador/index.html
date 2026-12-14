@@ -7,7 +7,7 @@
   <meta name="robots" content="noindex, nofollow, noarchive">
   <meta name="theme-color" content="#0b1a2e">
   <link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="cotizador.css?v=20261213f">
+  <link rel="stylesheet" href="cotizador.css?v=20261213i">
 </head>
 <body class="is-locked">
   <noscript class="noscript">El cotizador necesita JavaScript en este navegador.</noscript>
@@ -39,23 +39,37 @@
       <strong id="barAmount">$0</strong>
     </p>
     <div class="appbar__actions">
-      <button type="button" class="editonly" id="nueva">Nueva</button>
-      <button type="button" class="editonly" id="guardar">Guardar</button>
-      <button type="button" class="editonly" id="guardadas">Guardadas</button>
-      <button type="button" class="editonly" id="copiar">Copiar texto</button>
-      <button type="button" class="editonly" id="wa">WhatsApp</button>
-      <button type="button" id="presentar">Presentar al cliente</button>
-      <button type="button" class="is-primary" id="imprimir">Imprimir o PDF</button>
-      <button type="button" class="editonly" id="bloquear">Bloquear</button>
+      <button type="button" class="is-primary" id="imprimir">Generar PDF</button>
+      <button type="button" class="is-wa" id="wa">Enviar por WhatsApp</button>
+      <button type="button" id="presentar">Ver como cliente</button>
+      <details class="more editonly" id="mas">
+        <summary>Más</summary>
+        <div class="more__menu">
+          <button type="button" id="nueva">Nueva cotización</button>
+          <button type="button" id="guardadas">Cotizaciones guardadas</button>
+          <button type="button" id="guardar">Guardar esta</button>
+          <button type="button" id="copiar">Copiar texto</button>
+          <button type="button" id="bloquear">Bloquear</button>
+        </div>
+      </details>
     </div>
   </header>
   <p class="status" id="status" role="status"></p>
+  <div class="sendbar" id="sendbar" hidden>
+    <p>Guarda el PDF y adjúntalo en el chat. WhatsApp abre el mensaje listo para el cliente.</p>
+    <button type="button" id="waAfter">Enviar por WhatsApp</button>
+  </div>
 
   <div class="workspace">
     <form class="editor" id="editor" autocomplete="off">
+      <ol class="pasos">
+        <li>Cliente</li>
+        <li>Partidas</li>
+        <li>PDF y WhatsApp</li>
+      </ol>
       <ul class="avisos" id="avisos"></ul>
 
-      <details id="boxEmisor" open>
+      <details id="boxEmisor">
         <summary><h2>Tecnicool, quien emite</h2></summary>
         <p class="hint">Estos datos quedan en este navegador y salen en todas las cotizaciones nuevas. El RUT no está publicado en el sitio: complétalo una vez.</p>
         <div class="grid-2">
@@ -76,6 +90,12 @@
           <label><input type="radio" name="tipo" value="particular" checked> Particular</label>
           <label><input type="radio" name="tipo" value="empresa"> Empresa</label>
         </div>
+        <label class="field" id="clienteGuardadoWrap" hidden>Cliente guardado
+          <select id="clienteGuardado">
+            <option value="">Nuevo cliente</option>
+          </select>
+        </label>
+        <p class="hint" id="clienteGuardadoHint" hidden>Nombre y RUT quedan en este equipo. Puedes cambiarlos cuando quieras.</p>
         <div class="grid-2">
           <label class="field span-2"><span id="labelNombreText">Nombre</span><input id="cnombre"></label>
           <label class="field">RUT <input id="crut" inputmode="text" spellcheck="false" placeholder="Opcional"></label>
@@ -94,18 +114,19 @@
           <label><input type="radio" name="impuesto" value="incluido" checked> IVA incluido</label>
           <label><input type="radio" name="impuesto" value="mas"> Neto + IVA</label>
         </div>
-        <p class="hint">Particular parte con IVA incluido. Empresa parte con neto más IVA. Si lo cambias a mano, se respeta.</p>
-        <label class="check">
-          <input type="checkbox" id="canal" checked>
-          <span>Mostrar a Climatización Sur como canal</span>
-        </label>
-        <p class="hint">Tecnicool firma, ejecuta y responde por el monto. El sello del portal queda en una franja, para que el cliente reconozca la página.</p>
-        <div class="grid-2">
-          <label class="field">Número <input id="numero" spellcheck="false"></label>
-          <label class="field">Fecha <input id="fecha" type="date"></label>
-          <label class="field">Vigencia (días) <input id="validez" type="number" min="1" max="90" inputmode="numeric"></label>
-          <label class="field span-2">Asunto <input id="asunto"></label>
-        </div>
+        <label class="field">Asunto <input id="asunto"></label>
+        <details class="fold">
+          <summary>Número, fecha y canal</summary>
+          <label class="check">
+            <input type="checkbox" id="canal" checked>
+            <span>Mostrar a Climatización Sur como canal</span>
+          </label>
+          <div class="grid-2">
+            <label class="field">Número <input id="numero" spellcheck="false"></label>
+            <label class="field">Fecha <input id="fecha" type="date"></label>
+            <label class="field">Vigencia (días) <input id="validez" type="number" min="1" max="90" inputmode="numeric"></label>
+          </div>
+        </details>
       </section>
 
       <section>
@@ -126,8 +147,8 @@
         <div class="items" id="items"></div>
       </section>
 
-      <section>
-        <h2>Ajustes que sí ve el cliente</h2>
+      <details class="fold-card">
+        <summary><h2>Descuento o abono</h2></summary>
         <div class="grid-2">
           <label class="field">Descuento
             <select id="descuentoTipo">
@@ -139,10 +160,10 @@
           <label class="field span-2">Abono ya pagado <input id="abono" inputmode="decimal" placeholder="Visita u otro pago que se resta"></label>
         </div>
         <div class="margen" id="margenBox" hidden></div>
-      </section>
+      </details>
 
-      <section>
-        <h2>Condiciones</h2>
+      <details class="fold-card">
+        <summary><h2>Condiciones y notas</h2></summary>
         <label class="field">Forma de pago
           <select id="pagoId">
             <option value="50">Anticipo 50 / saldo al término</option>
@@ -154,11 +175,10 @@
         <label class="field">Texto de pago <textarea id="pago" rows="2"></textarea></label>
         <label class="field">Plazo <textarea id="plazo" rows="2"></textarea></label>
         <label class="field">Alcance y garantía <textarea id="condiciones" rows="8"></textarea></label>
-        <p class="hint">La fecha de vigencia y el IVA se imprimen solos, desde los datos de arriba. Este texto es el alcance.</p>
         <button type="button" class="text-btn" id="restaurar">Restaurar alcance estándar</button>
         <label class="field">Nota para el cliente <textarea id="notas" rows="2" placeholder="Sale en el documento. Déjala vacía si no hace falta."></textarea></label>
         <label class="field">Nota interna <textarea id="interna" rows="2" placeholder="Costo, proveedor, margen. No se imprime."></textarea></label>
-      </section>
+      </details>
     </form>
 
     <div class="preview">
@@ -217,6 +237,6 @@
     <option value="Pelluco">
   </datalist>
 
-  <script src="cotizador.js?v=20261213e"></script>
+  <script src="cotizador.js?v=20261213j"></script>
 </body>
 </html>
