@@ -276,6 +276,18 @@ a { color: inherit; text-decoration: none; }
   display: flex; flex-direction: column; align-items: center; gap: 1rem;
   max-width: 760px; margin-inline: auto;
 }
+.trust__job {
+  width: 100%; margin: 0;
+  background: var(--white); border-radius: var(--radius-lg);
+  border: 1px solid rgba(11,26,46,0.08); box-shadow: var(--shadow);
+  overflow: hidden;
+}
+.trust__job img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; object-position: center; }
+.trust__job figcaption {
+  padding: 0.85rem 1.1rem 0.95rem;
+  font-size: 0.9375rem; line-height: 1.4; color: var(--navy-soft); text-align: left;
+}
+.trust__job figcaption strong { color: var(--navy); font-weight: 700; }
 .trust__secondary {
   display: flex; flex-direction: column; gap: 0.875rem; width: 100%;
 }
